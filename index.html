@@ -101,7 +101,7 @@ section{display:none;padding-bottom:80px}section.on{display:block}
     <div><label for="travel">Hoặc phí di chuyển cố định (đ)</label><input id="travel" data-k inputmode="numeric" placeholder="tự tính theo km"></div>
     <p class="hint full" id="kmHint"></p>
     <div><label for="otH">Mua thêm giờ (số giờ)</label><input id="otH" data-k inputmode="numeric" placeholder="0"></div>
-    <div><label for="disc">Giảm giá</label><input id="disc" data-k inputmode="numeric" placeholder="0"></div>
+    <div><label for="disc">Giảm giá (vd 10%, 200k)</label><input id="disc" data-k placeholder="0"></div>
     <div><label for="discT">Kiểu giảm</label><select id="discT" data-k><option value="pct">% trên tổng</option><option value="vnd">Số tiền (đ)</option></select></div>
     <div class="full"><label for="discL">Tên ưu đãi (để trống = tự ghi)</label><input id="discL" data-k placeholder="Voucher strip 5%"></div>
    </div>
@@ -295,8 +295,11 @@ function model(f){
  if(tv)items.push(["Phí di chuyển",1,tv]);else if(pkm&&cfg.kmRate)items.push([`Phí di chuyển (${km} km, tính ${pkm} km × ${cfg.ways} chiều)`,pkm*cfg.ways,cfg.kmRate]);
  f.extras.forEach(x=>{const pr=k(num(x.p)),q=num(x.q)||1;if(x.l.trim()&&pr)items.push([x.l.trim(),q,pr])});
  const sub=items.reduce((a,[,q,pr])=>a+q*pr,0);
- const dv=num(f.disc);const d=f.discT==="pct"?Math.round(sub*Math.min(dv,100)/100/1000)*1000:k(dv);
- const dl=f.discL.trim()||(f.discT==="pct"?"Ưu đãi giảm "+dv+"%":"Ưu đãi");
+ const pdisc=(s,unit)=>{s=String(s||"").toLowerCase();const m=s.match(/(\d[\d.,]*)\s*(%|k|tr|triệu|đ|vnd)?/);if(!m||(unit&&!m[2]))return null;let n=parseFloat(m[1].replace(/[.,](?=\d{3}(\D|$))/g,"").replace(",","."))||0;const u=m[2]||"";if(u==="%")return{t:"pct",v:n};if(u==="k")n*=1e3;else if(u==="tr"||u==="triệu")n*=1e6;return{t:u?"vnd":null,v:n}};
+ const pd=pdisc(f.disc)||pdisc(f.discL,true);let dT=f.discT,dv=0;
+ if(pd){dv=pd.v;if(pd.t)dT=pd.t;else if(dT==="pct"&&dv>100)dT="vnd"}
+ const d=dT==="pct"?Math.round(sub*Math.min(dv,100)/100/1000)*1000:k(Math.round(dv));
+ const dl=f.discL.trim()||(dT==="pct"?"Ưu đãi giảm "+dv+"%":"Ưu đãi");
  const total=Math.max(0,sub-d);
  const depP=f.depP===""?cfg.dep:num(f.depP);
  const dep=f.depV.trim()?k(num(f.depV)):Math.round(total*depP/100/1000)*1000;
@@ -369,7 +372,7 @@ function refresh(){
  $("perks").innerHTML=perkList(f).map(x=>`<label class="ck"><input type="checkbox" data-p="${esc(x.key)}"${x.on?" checked":""}> ${esc(x.t)}</label>`).join("");
  $("notes").innerHTML=noteList(f).map(x=>`<label class="ck"><input type="checkbox" data-n="${esc(x.key)}"${x.on?" checked":""}> ${esc(x.t)}</label>`).join("");
  const M=model(f);
- $("sum").innerHTML=`<div><span>Tổng cộng</span><b>${vn(M.total)}đ</b></div><div><span>${M.paid?"Đã cọc":"Cọc"}</span><b>${vn(M.dep)}đ</b></div><div><span>Còn lại sau sự kiện</span><span class="big">${vn(M.rest)}đ</span></div>`;
+ $("sum").innerHTML=(M.d?`<div><span>${esc(M.dl)}</span><b>- ${vn(M.d)}đ</b></div>`:"")+`<div><span>Tổng cộng</span><b>${vn(M.total)}đ</b></div><div><span>${M.paid?"Đã cọc":"Cọc"}</span><b>${vn(M.dep)}đ</b></div><div><span>Còn lại sau sự kiện</span><span class="big">${vn(M.rest)}đ</span></div>`;
  renderPreview(M);
  $("nHint").textContent=M.notes.length+M.perks.length>15?"Phiếu đang dài, file Word có thể sang trang 2. Bỏ tick bớt nếu muốn gọn 1 trang.":"";
  try{localStorage.setItem("loeDraft",JSON.stringify({f:readF(),curId}))}catch(e){}
