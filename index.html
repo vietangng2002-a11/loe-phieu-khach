@@ -296,10 +296,10 @@ function model(f){
  f.extras.forEach(x=>{const pr=k(num(x.p)),q=num(x.q)||1;if(x.l.trim()&&pr)items.push([x.l.trim(),q,pr])});
  const sub=items.reduce((a,[,q,pr])=>a+q*pr,0);
  const pdisc=(s,unit)=>{s=String(s||"").toLowerCase();const m=s.match(/(\d[\d.,]*)\s*(%|k|tr|triệu|đ|vnd)?/);if(!m||(unit&&!m[2]))return null;let n=parseFloat(m[1].replace(/[.,](?=\d{3}(\D|$))/g,"").replace(",","."))||0;const u=m[2]||"";if(u==="%")return{t:"pct",v:n};if(u==="k")n*=1e3;else if(u==="tr"||u==="triệu")n*=1e6;return{t:u?"vnd":null,v:n}};
- const pd=pdisc(f.disc)||pdisc(f.discL,true);let dT=f.discT,dv=0;
+ const pd=pdisc(f.disc)||pdisc(f.discL,!/^\s*\d+([.,]\d+)?\s*$/.test(f.discL));let dT=f.discT,dv=0;
  if(pd){dv=pd.v;if(pd.t)dT=pd.t;else if(dT==="pct"&&dv>100)dT="vnd"}
  const d=dT==="pct"?Math.round(sub*Math.min(dv,100)/100/1000)*1000:k(Math.round(dv));
- const dl=f.discL.trim()||(dT==="pct"?"Ưu đãi giảm "+dv+"%":"Ưu đãi");
+ const dl=(!/^\s*[\d.,]+\s*(%|k)?\s*$/i.test(f.discL)&&f.discL.trim())||(dT==="pct"?"Ưu đãi giảm "+dv+"%":"Ưu đãi giảm "+vn(d)+"đ");
  const total=Math.max(0,sub-d);
  const depP=f.depP===""?cfg.dep:num(f.depP);
  const dep=f.depV.trim()?k(num(f.depV)):Math.round(total*depP/100/1000)*1000;
